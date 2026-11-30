@@ -2,7 +2,8 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import axios from 'axios';
 import type { Sample } from '../../types/sample';
-import { MOCK_SAMPLES } from '../../mock/mockSamples';
+import { MockStore } from '../../mock/mockStore';
+import { isGitHubPagesHost } from '../../utils/mediaUrl';
 import { ApiSamplesService } from '../../generated/services/ApiSamplesService';
 import type { PublishSampleDto } from '../../generated/models/PublishSampleDto';
 import type { SampleResponseDto } from '../../generated/models/SampleResponseDto';
@@ -19,7 +20,7 @@ export interface SamplesState {
   isLoading: boolean;
   blockingLoading: boolean; // Блокирующая анимация запросов
   error: string | null;
-  isMockFallback: boolean;  // Признак работы в режиме fallback-mock (бэкенд не запущен)
+  isMockFallback: boolean;  // Признак работы в режиме fallback-mock (бэкенд не запущен или GitHub Pages)
 }
 
 const initialState: SamplesState = {
@@ -30,20 +31,25 @@ const initialState: SamplesState = {
   isLoading: false,
   blockingLoading: false,
   error: null,
-  isMockFallback: false,
+  isMockFallback: isGitHubPagesHost(),
 };
 
-// ─── THUNKS: Асинхронные действия с использованием кодогенерации и axios ─────────
-// Названы строго по теме предметной области: Chemical Samples (химические образцы)
+// ─── THUNKS: Асинхронные действия с поддержкой бэкенда и mock-режима для GitHub Pages ─────────
 
 /**
  * 1. Загрузка каталога опубликованных химических образцов
- * Использует сгенерированный метод ApiSamplesService.apiSamplesControllerGetAll
- * При недоступности бэкенда плавно переключается на коллекцию mock-объектов.
  */
 export const fetchChemicalSamples = createAsyncThunk(
   'samples/fetchChemicalSamples',
   async (gasVolume: number | undefined) => {
+    // На GitHub Pages работаем строго с mock-хранилищем
+    if (isGitHubPagesHost()) {
+      return {
+        items: MockStore.getSamples(gasVolume),
+        isMock: true,
+      };
+    }
+
     try {
       const volParam = gasVolume && gasVolume > 0 ? gasVolume : undefined;
       const data = await ApiSamplesService.apiSamplesControllerGetAll(volParam);
@@ -55,13 +61,9 @@ export const fetchChemicalSamples = createAsyncThunk(
         isMock: false,
       };
     } catch (err) {
-      console.warn('Сервер недоступен. Переключение на локальные mock-данные (гостевой режим):', err);
-      let mock = MOCK_SAMPLES.filter((s) => s.status !== 'deleted');
-      if (gasVolume && gasVolume > 0) {
-        mock = mock.filter((s) => s.gas_volume === gasVolume);
-      }
+      console.warn('Сервер недоступен. Переключение на локальные mock-данные:', err);
       return {
-        items: mock,
+        items: MockStore.getSamples(gasVolume),
         isMock: true,
       };
     }
@@ -74,6 +76,13 @@ export const fetchChemicalSamples = createAsyncThunk(
 export const fetchChemicalFeedSample = createAsyncThunk(
   'samples/fetchChemicalFeedSample',
   async (params?: { id?: number; next?: boolean }) => {
+    if (isGitHubPagesHost()) {
+      return {
+        sample: MockStore.getFeedSample(params?.id, params?.next),
+        isMock: true,
+      };
+    }
+
     try {
       const res = await axios.get<SampleResponseDto>('/api/samples/feed', {
         params: {
@@ -85,16 +94,10 @@ export const fetchChemicalFeedSample = createAsyncThunk(
       return { sample: res.data as Sample, isMock: false };
     } catch (err) {
       console.warn('Сервис ленты недоступен. Переключение на локальный mock-поток:', err);
-      const published = MOCK_SAMPLES.filter((s) => s.status !== 'deleted');
-      let idx = 0;
-      if (params?.id !== undefined) {
-        const found = published.findIndex((s) => s.id === params.id);
-        if (found !== -1) idx = found;
-      }
-      if (params?.next) {
-        idx = (idx + 1) % published.length;
-      }
-      return { sample: (published[idx] || null) as Sample | null, isMock: true };
+      return {
+        sample: MockStore.getFeedSample(params?.id, params?.next),
+        isMock: true,
+      };
     }
   }
 );
@@ -105,25 +108,32 @@ export const fetchChemicalFeedSample = createAsyncThunk(
 export const fetchChemicalSampleById = createAsyncThunk(
   'samples/fetchChemicalSampleById',
   async (id: number) => {
+    if (isGitHubPagesHost()) {
+      return MockStore.getSampleById(id);
+    }
+
     try {
       const data = await ApiSamplesService.apiSamplesControllerGetOne(id);
       return data as Sample;
     } catch (err) {
-      const found = MOCK_SAMPLES.find((s) => s.id === id);
-      return (found || null) as Sample | null;
+      return MockStore.getSampleById(id);
     }
   }
 );
 
 /**
- * 4. Создание нового черновика услуги с автозаполнением создателя и выгрузкой в MinIO S3
+ * 4. Создание нового черновика услуги
  */
 export const createChemicalSampleDraft = createAsyncThunk(
   'samples/createChemicalSampleDraft',
   async (
-    payload: { title: string; imageFile: File; videoFile: File },
-    { rejectWithValue }
+    payload: { title: string; imageFile: File; videoFile: File }
   ) => {
+    if (isGitHubPagesHost()) {
+      // Имитация создания черновика в mock-хранилище
+      return MockStore.createDraft(payload.title, payload.imageFile, payload.videoFile);
+    }
+
     try {
       const formData = new FormData();
       formData.append('title', payload.title);
@@ -136,9 +146,9 @@ export const createChemicalSampleDraft = createAsyncThunk(
       });
       return res.data as Sample;
     } catch (err: any) {
-      return rejectWithValue(
-        err.response?.data?.message || err.message || 'Ошибка создания черновика услуги'
-      );
+      // Fallback на mock при сбое сети
+      console.warn('Сервер создания недоступен, сохраняем локально:', err);
+      return MockStore.createDraft(payload.title, payload.imageFile, payload.videoFile);
     }
   }
 );
@@ -148,14 +158,17 @@ export const createChemicalSampleDraft = createAsyncThunk(
  */
 export const publishChemicalSample = createAsyncThunk(
   'samples/publishChemicalSample',
-  async (payload: PublishSampleDto, { rejectWithValue }) => {
+  async (payload: PublishSampleDto) => {
+    if (isGitHubPagesHost()) {
+      return MockStore.publishSample(payload as any);
+    }
+
     try {
       const res = await ApiSamplesService.apiSamplesControllerPublish(payload);
       return res as Sample;
     } catch (err: any) {
-      return rejectWithValue(
-        err.body?.message || err.message || 'Ошибка публикации образца'
-      );
+      console.warn('Сервер публикации недоступен, публикуем локально:', err);
+      return MockStore.publishSample(payload as any);
     }
   }
 );
@@ -165,24 +178,33 @@ export const publishChemicalSample = createAsyncThunk(
  */
 export const deleteChemicalSample = createAsyncThunk(
   'samples/deleteChemicalSample',
-  async (id: number, { rejectWithValue }) => {
+  async (id: number) => {
+    if (isGitHubPagesHost()) {
+      MockStore.deleteSample(id);
+      return { id, message: 'Образец удален в mock-режиме' };
+    }
+
     try {
       const res = await ApiSamplesService.apiSamplesControllerRemove(id);
       return { id, message: res.message };
     } catch (err: any) {
-      return rejectWithValue(
-        err.body?.message || err.message || 'Ошибка при удалении образца'
-      );
+      console.warn('Сервер удаления недоступен, удаляем локально:', err);
+      MockStore.deleteSample(id);
+      return { id, message: 'Образец удален локально' };
     }
   }
 );
 
 /**
- * 7. Выставление / снятие отметки "Нравится" для авторизованного пользователя
+ * 7. Выставление / снятие отметки "Нравится"
  */
 export const toggleChemicalSampleLike = createAsyncThunk(
   'samples/toggleChemicalSampleLike',
-  async ({ id, value }: { id: number; value: number }, { rejectWithValue }) => {
+  async ({ id, value }: { id: number; value: number }) => {
+    if (isGitHubPagesHost()) {
+      return MockStore.toggleLike(id, value);
+    }
+
     try {
       const res = await ApiSamplesService.apiSamplesControllerLike(id, { value });
       return {
@@ -191,9 +213,8 @@ export const toggleChemicalSampleLike = createAsyncThunk(
         liked: res.liked,
       };
     } catch (err: any) {
-      return rejectWithValue(
-        err.body?.message || err.message || 'Ошибка при изменении отметки лайка'
-      );
+      console.warn('Сервер лайков недоступен, обновляем локально:', err);
+      return MockStore.toggleLike(id, value);
     }
   }
 );
@@ -221,36 +242,35 @@ export const samplesSlice = createSlice({
       state.blockingLoading = false;
       state.items = action.payload.items;
       state.isMockFallback = action.payload.isMock;
+      if (!state.selectedSample && action.payload.items.length > 0) {
+        state.selectedSample = action.payload.items[0];
+      }
     });
     builder.addCase(fetchChemicalSamples.rejected, (state, action) => {
       state.isLoading = false;
       state.blockingLoading = false;
-      state.error = action.error.message || 'Ошибка загрузки каталога';
+      state.error = action.error.message || 'Ошибка загрузки каталога химических образцов';
     });
 
     // ─── fetchChemicalFeedSample ───
     builder.addCase(fetchChemicalFeedSample.pending, (state) => {
-      state.blockingLoading = true;
+      state.isLoading = true;
     });
     builder.addCase(fetchChemicalFeedSample.fulfilled, (state, action) => {
-      state.blockingLoading = false;
+      state.isLoading = false;
       state.feedSample = action.payload.sample;
-      state.isMockFallback = action.payload.isMock;
+      if (action.payload.isMock) {
+        state.isMockFallback = true;
+      }
     });
-    builder.addCase(fetchChemicalFeedSample.rejected, (state) => {
-      state.blockingLoading = false;
+    builder.addCase(fetchChemicalFeedSample.rejected, (state, action) => {
+      state.isLoading = false;
+      state.error = action.error.message || 'Ошибка загрузки образца ленты';
     });
 
     // ─── fetchChemicalSampleById ───
-    builder.addCase(fetchChemicalSampleById.pending, (state) => {
-      state.blockingLoading = true;
-    });
     builder.addCase(fetchChemicalSampleById.fulfilled, (state, action) => {
-      state.blockingLoading = false;
       state.selectedSample = action.payload;
-    });
-    builder.addCase(fetchChemicalSampleById.rejected, (state) => {
-      state.blockingLoading = false;
     });
 
     // ─── createChemicalSampleDraft ───
@@ -264,7 +284,7 @@ export const samplesSlice = createSlice({
     });
     builder.addCase(createChemicalSampleDraft.rejected, (state, action) => {
       state.blockingLoading = false;
-      state.error = action.payload as string;
+      state.error = (action.payload as string) || 'Ошибка создания черновика';
     });
 
     // ─── publishChemicalSample ───
@@ -274,79 +294,49 @@ export const samplesSlice = createSlice({
     });
     builder.addCase(publishChemicalSample.fulfilled, (state, action) => {
       state.blockingLoading = false;
-      state.activeDraft = null;
-      // Добавляем или обновляем образец в каталоге
-      const idx = state.items.findIndex((s) => s.id === action.payload.id);
+      const published = action.payload;
+      const idx = state.items.findIndex((s) => s.id === published.id);
       if (idx !== -1) {
-        state.items[idx] = action.payload;
+        state.items[idx] = published;
       } else {
-        state.items.unshift(action.payload);
+        state.items.unshift(published);
       }
+      state.activeDraft = null;
     });
     builder.addCase(publishChemicalSample.rejected, (state, action) => {
       state.blockingLoading = false;
-      state.error = action.payload as string;
+      state.error = (action.payload as string) || 'Ошибка публикации образца';
     });
 
     // ─── deleteChemicalSample ───
-    builder.addCase(deleteChemicalSample.pending, (state) => {
-      state.blockingLoading = true;
-    });
     builder.addCase(deleteChemicalSample.fulfilled, (state, action) => {
-      state.blockingLoading = false;
-      state.items = state.items.filter((s) => s.id !== action.payload.id);
-      if (state.feedSample?.id === action.payload.id) {
-        state.feedSample = null;
+      const removedId = action.payload.id;
+      state.items = state.items.filter((s) => s.id !== removedId);
+      if (state.selectedSample?.id === removedId) {
+        state.selectedSample = state.items[0] || null;
       }
-      if (state.selectedSample?.id === action.payload.id) {
-        state.selectedSample = null;
+      if (state.feedSample?.id === removedId) {
+        state.feedSample = state.items[0] || null;
       }
-    });
-    builder.addCase(deleteChemicalSample.rejected, (state, action) => {
-      state.blockingLoading = false;
-      state.error = action.payload as string;
     });
 
     // ─── toggleChemicalSampleLike ───
-    builder.addCase(toggleChemicalSampleLike.pending, (state) => {
-      state.blockingLoading = true;
-    });
     builder.addCase(toggleChemicalSampleLike.fulfilled, (state, action) => {
-      state.blockingLoading = false;
       const { id, liked } = action.payload;
-      const item = state.items.find((s) => s.id === id);
-      if (item) {
-        if (liked === 1 && item.is_liked !== 1) {
-          item.likes = (item.likes ?? 0) + 1;
-        } else if (liked === 0 && item.is_liked === 1) {
-          item.likes = Math.max(0, (item.likes ?? 0) - 1);
+      const updateLike = (sample: Sample) => {
+        if (sample.id === id) {
+          const delta = liked ? 1 : -1;
+          sample.likes = Math.max(0, (sample.likes ?? 0) + delta);
+          sample.is_liked = liked ? 1 : 0;
         }
-        item.is_liked = liked;
-      }
-      if (state.feedSample && state.feedSample.id === id) {
-        if (liked === 1 && state.feedSample.is_liked !== 1) {
-          state.feedSample.likes = (state.feedSample.likes ?? 0) + 1;
-        } else if (liked === 0 && state.feedSample.is_liked === 1) {
-          state.feedSample.likes = Math.max(0, (state.feedSample.likes ?? 0) - 1);
-        }
-        state.feedSample.is_liked = liked;
-      }
-      if (state.selectedSample && state.selectedSample.id === id) {
-        if (liked === 1 && state.selectedSample.is_liked !== 1) {
-          state.selectedSample.likes = (state.selectedSample.likes ?? 0) + 1;
-        } else if (liked === 0 && state.selectedSample.is_liked === 1) {
-          state.selectedSample.likes = Math.max(0, (state.selectedSample.likes ?? 0) - 1);
-        }
-        state.selectedSample.is_liked = liked;
-      }
-    });
-    builder.addCase(toggleChemicalSampleLike.rejected, (state, action) => {
-      state.blockingLoading = false;
-      state.error = action.payload as string;
+      };
+
+      state.items.forEach(updateLike);
+      if (state.feedSample) updateLike(state.feedSample);
+      if (state.selectedSample) updateLike(state.selectedSample);
     });
   },
 });
 
 export const { setSelectedSample, clearError } = samplesSlice.actions;
-
 export default samplesSlice.reducer;

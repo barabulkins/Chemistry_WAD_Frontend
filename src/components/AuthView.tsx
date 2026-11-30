@@ -35,7 +35,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccessNavigateToTile }) =
       dispatch(fetchChemicalSamples(undefined));
       onSuccessNavigateToTile();
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Неверный логин или пароль';
+      const msg = err.response?.data?.message || err.message || 'Неверный логин или пароль';
       dispatch(setAuthError(msg));
     } finally {
       dispatch(setAuthLoading(false));
@@ -53,7 +53,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccessNavigateToTile }) =
       dispatch(fetchChemicalSamples(undefined));
       onSuccessNavigateToTile();
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Ошибка регистрации';
+      const msg = err.response?.data?.message || err.message || 'Ошибка регистрации';
       dispatch(setAuthError(msg));
     } finally {
       dispatch(setAuthLoading(false));
@@ -77,171 +77,162 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccessNavigateToTile }) =
   if (isAuthenticated && user) {
     return (
       <div className="content-area add-page">
-        <h1 className="add-header">Профиль</h1>
+        <div style={{ maxWidth: '560px', margin: '0 auto', width: '100%' }}>
+          <h1 className="add-header">Профиль</h1>
 
-        <div className="form-section">
-          <h3>Текущий пользователь</h3>
-          <div className="form-group">
-            <label>Имя пользователя</label>
-            <input type="text" className="form-control" readOnly value={user.username} />
+          <div className="form-section">
+            <h3>Текущий пользователь</h3>
+            <div className="form-group">
+              <label>Имя пользователя</label>
+              <input type="text" className="form-control" readOnly value={user.username} />
+            </div>
+            <div className="form-group">
+              <label>Электронная почта</label>
+              <input type="email" className="form-control" readOnly value={user.email} />
+            </div>
+            <div className="form-group">
+              <label>Роль</label>
+              <input type="text" className="form-control" readOnly value="Создатель (автор услуг)" />
+            </div>
           </div>
-          <div className="form-group">
-            <label>Электронная почта</label>
-            <input type="email" className="form-control" readOnly value={user.email} />
-          </div>
-          <div className="form-group">
-            <label>Роль</label>
-            <input type="text" className="form-control" readOnly value="Создатель (автор услуг)" />
-          </div>
+
+          <button
+            type="button"
+            className="search-btn"
+            onClick={handleLogout}
+            disabled={isLoading}
+            style={{ width: '100%', padding: '12px', background: 'var(--hover-border)', color: 'white', border: 'none' }}
+          >
+            {isLoading ? 'Выход...' : 'Выйти из системы (Выход)'}
+          </button>
         </div>
-
-        <button
-          type="button"
-          className="search-btn"
-          onClick={handleLogout}
-          disabled={isLoading}
-          style={{ width: '100%', padding: '12px', background: 'var(--hover-border)', color: 'white', border: 'none' }}
-        >
-          {isLoading ? 'Выход...' : 'Выйти из системы (Выход)'}
-        </button>
       </div>
     );
   }
 
   return (
     <div className="content-area add-page">
-      <h1 className="add-header">Авторизация</h1>
+      <div style={{ maxWidth: '560px', margin: '0 auto', width: '100%' }}>
+        <h1 className="add-header">Авторизация</h1>
 
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '18px' }}>
-        <button
-          type="button"
-          className="search-btn"
-          onClick={() => setActiveTab('login')}
-          style={{
-            flex: 1,
-            background: activeTab === 'login' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'login' ? 'white' : 'var(--primary)',
-          }}
-        >
-          Вход
-        </button>
-        <button
-          type="button"
-          className="search-btn"
-          onClick={() => setActiveTab('register')}
-          style={{
-            flex: 1,
-            background: activeTab === 'register' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'register' ? 'white' : 'var(--primary)',
-          }}
-        >
-          Регистрация
-        </button>
-      </div>
-
-      {error && (
-        <div style={{ color: 'var(--hover-border)', marginBottom: '15px', fontSize: '14px' }}>
-          ⚠️ {error}
+        <div style={{ display: 'flex', gap: '10px', marginBottom: '18px' }}>
+          <button
+            type="button"
+            className="search-btn"
+            onClick={() => setActiveTab('login')}
+            style={{
+              flex: 1,
+              background: activeTab === 'login' ? 'var(--primary)' : 'transparent',
+              color: activeTab === 'login' ? 'white' : 'var(--primary)',
+            }}
+          >
+            Вход
+          </button>
+          <button
+            type="button"
+            className="search-btn"
+            onClick={() => setActiveTab('register')}
+            style={{
+              flex: 1,
+              background: activeTab === 'register' ? 'var(--primary)' : 'transparent',
+              color: activeTab === 'register' ? 'white' : 'var(--primary)',
+            }}
+          >
+            Регистрация
+          </button>
         </div>
-      )}
 
-      {activeTab === 'login' ? (
-        <form onSubmit={handleLogin}>
-          <div className="form-section">
-            <h3>Вход в систему</h3>
-            <div className="form-group">
-              <label>Email</label>
-              <input
-                type="email"
-                className="form-control"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                placeholder="chemist@lab.ru"
-              />
-            </div>
-            <div className="form-group">
-              <label>Пароль</label>
-              <input
-                type="password"
-                className="form-control"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                placeholder="••••••••"
-              />
-            </div>
-            <div style={{ marginTop: '5px' }}>
-              <span
-                style={{ fontSize: '12px', color: 'var(--primary)', cursor: 'pointer', textDecoration: 'underline' }}
-                onClick={() => {
-                  setEmail('chemist@lab.ru');
-                  setPassword('secretPass123');
-                }}
-              >
-                Подставить тестового создателя (chemist@lab.ru)
-              </span>
-            </div>
+        {error && (
+          <div style={{ color: 'var(--hover-border)', marginBottom: '15px', fontSize: '14px' }}>
+            ⚠️ {error}
           </div>
+        )}
 
-          <button
-            type="submit"
-            className="search-btn"
-            disabled={isLoading}
-            style={{ width: '100%', padding: '12px', background: 'var(--primary)', color: 'white' }}
-          >
-            {isLoading ? 'Вход...' : 'Войти'}
-          </button>
-        </form>
-      ) : (
-        <form onSubmit={handleRegister}>
-          <div className="form-section">
-            <h3>Регистрация создателя</h3>
-            <div className="form-group">
-              <label>Имя</label>
-              <input
-                type="text"
-                className="form-control"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                required
-                placeholder="Ваше имя"
-              />
+        {activeTab === 'login' ? (
+          <form onSubmit={handleLogin}>
+            <div className="form-section">
+              <h3>Вход в систему</h3>
+              <div className="form-group">
+                <label>Email</label>
+                <input
+                  type="email"
+                  className="form-control"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  placeholder="chemist@lab.ru"
+                />
+              </div>
+              <div className="form-group">
+                <label>Пароль</label>
+                <input
+                  type="password"
+                  className="form-control"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
             </div>
-            <div className="form-group">
-              <label>Email</label>
-              <input
-                type="email"
-                className="form-control"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                placeholder="user@lab.ru"
-              />
-            </div>
-            <div className="form-group">
-              <label>Пароль</label>
-              <input
-                type="password"
-                className="form-control"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                placeholder="••••••••"
-              />
-            </div>
-          </div>
 
-          <button
-            type="submit"
-            className="search-btn"
-            disabled={isLoading}
-            style={{ width: '100%', padding: '12px', background: 'var(--primary)', color: 'white' }}
-          >
-            {isLoading ? 'Регистрация...' : 'Зарегистрироваться'}
-          </button>
-        </form>
-      )}
+            <button
+              type="submit"
+              className="search-btn"
+              disabled={isLoading}
+              style={{ width: '100%', padding: '12px', background: 'var(--primary)', color: 'white' }}
+            >
+              {isLoading ? 'Проверка...' : 'Войти'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleRegister}>
+            <div className="form-section">
+              <h3>Регистрация создателя</h3>
+              <div className="form-group">
+                <label>Имя пользователя</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  required
+                  placeholder="Иванов И.И."
+                />
+              </div>
+              <div className="form-group">
+                <label>Email</label>
+                <input
+                  type="email"
+                  className="form-control"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  placeholder="chemist@lab.ru"
+                />
+              </div>
+              <div className="form-group">
+                <label>Пароль</label>
+                <input
+                  type="password"
+                  className="form-control"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="search-btn"
+              disabled={isLoading}
+              style={{ width: '100%', padding: '12px', background: 'var(--primary)', color: 'white' }}
+            >
+              {isLoading ? 'Регистрация...' : 'Зарегистрироваться'}
+            </button>
+          </form>
+        )}
+      </div>
     </div>
   );
 };

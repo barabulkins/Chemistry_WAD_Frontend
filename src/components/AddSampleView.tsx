@@ -119,77 +119,79 @@ export const AddSampleView: React.FC<AddSampleViewProps> = ({
       )}
 
       <form onSubmit={handleSubmit}>
-        <div className="form-section">
-          <h3>Медиа</h3>
-          <div className="form-group">
-            <label>Изображение (файл для MinIO S3)</label>
-            <input
-              type="file"
-              className="form-control"
-              accept="image/*"
-              required
-              disabled={blockingLoading}
-              onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-            />
+        <div className="form-sections-grid">
+          <div className="form-section">
+            <h3>Медиаресурсы (S3 / MinIO)</h3>
+            <div className="form-group">
+              <label>Изображение (файл для MinIO S3)</label>
+              <input
+                type="file"
+                className="form-control"
+                accept="image/*"
+                required
+                disabled={blockingLoading}
+                onChange={(e) => setImageFile(e.target.files?.[0] || null)}
+              />
+            </div>
+            <div className="form-group">
+              <label>Видео реакции (файл для MinIO S3)</label>
+              <input
+                type="file"
+                className="form-control"
+                accept="video/*"
+                required
+                disabled={blockingLoading}
+                onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+              />
+            </div>
           </div>
-          <div className="form-group">
-            <label>Видео реакции (файл для MinIO S3)</label>
-            <input
-              type="file"
-              className="form-control"
-              accept="video/*"
-              required
-              disabled={blockingLoading}
-              onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
-            />
-          </div>
-        </div>
 
-        <div className="form-section">
-          <h3>Описание и Параметры</h3>
-          <div className="form-group">
-            <label>Название</label>
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Название минерала/образца"
-              required
-              value={title}
-              disabled={blockingLoading}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label>Описание</label>
-            <textarea
-              className="form-control"
-              rows={3}
-              placeholder="Описание химической реакции"
-              value={description}
-              disabled={blockingLoading}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-          <div className="form-group">
-            <label>Массовая доля примесей (%, в 1 кг образца)</label>
-            <input
-              type="number"
-              step="0.1"
-              className="form-control"
-              value={impuritiesPercent}
-              disabled={blockingLoading}
-              onChange={(e) => setImpuritiesPercent(Number(e.target.value))}
-            />
-          </div>
-          <div className="form-group">
-            <label>Выделившийся газ (мл из 1 кг)</label>
-            <input
-              type="number"
-              className="form-control"
-              value={gasVolume}
-              disabled={blockingLoading}
-              onChange={(e) => setGasVolume(Number(e.target.value))}
-            />
+          <div className="form-section">
+            <h3>Описание и Параметры</h3>
+            <div className="form-group">
+              <label>Название</label>
+              <input
+                type="text"
+                className="form-control"
+                placeholder="Название минерала/образца"
+                required
+                value={title}
+                disabled={blockingLoading}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </div>
+            <div className="form-group">
+              <label>Описание</label>
+              <textarea
+                className="form-control"
+                rows={3}
+                placeholder="Описание химической реакции"
+                value={description}
+                disabled={blockingLoading}
+                onChange={(e) => setDescription(e.target.value)}
+              />
+            </div>
+            <div className="form-group">
+              <label>Массовая доля примесей (%, в 1 кг образца)</label>
+              <input
+                type="number"
+                step="0.1"
+                className="form-control"
+                value={impuritiesPercent}
+                disabled={blockingLoading}
+                onChange={(e) => setImpuritiesPercent(Number(e.target.value))}
+              />
+            </div>
+            <div className="form-group">
+              <label>Выделившийся газ (мл из 1 кг)</label>
+              <input
+                type="number"
+                className="form-control"
+                value={gasVolume}
+                disabled={blockingLoading}
+                onChange={(e) => setGasVolume(Number(e.target.value))}
+              />
+            </div>
           </div>
         </div>
 
@@ -197,7 +199,7 @@ export const AddSampleView: React.FC<AddSampleViewProps> = ({
           type="submit"
           className="search-btn"
           disabled={blockingLoading}
-          style={{ width: '100%', padding: '12px', background: 'var(--primary)', color: 'white' }}
+          style={{ width: '100%', marginTop: '10px', padding: '14px', background: 'var(--primary)', color: 'white', fontSize: '15px' }}
         >
           {blockingLoading ? 'Загрузка в S3...' : 'Создать и опубликовать'}
         </button>

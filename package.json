@@ -8,23 +8,32 @@
     "build": "tsc -b && vite build",
     "codegen": "npx openapi-typescript-codegen --input ./swagger.json --output ./src/generated --client axios",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "cert:gen": "node generate-certs.cjs",
+    "serve:https": "node server.cjs",
+    "preview:https": "npm run build && node server.cjs",
+    "deploy": "gh-pages -d dist",
+    "deploy:gh-pages": "npm run build && gh-pages -d dist"
   },
   "dependencies": {
     "@reduxjs/toolkit": "^2.14.0",
+    "@types/http-proxy": "^1.17.17",
     "axios": "^1.21.1",
     "bootstrap": "^5.3.8",
+    "http-proxy": "^1.18.1",
     "react": "^19.3.1",
     "react-bootstrap": "^2.10.10",
     "react-bootstrap-icons": "^1.11.6",
     "react-dom": "^19.3.1",
-    "react-redux": "^9.3.1"
+    "react-redux": "^9.3.1",
+    "selfsigned": "^5.5.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "gh-pages": "^6.3.0",
     "openapi-typescript-codegen": "^0.31.0",
     "oxlint": "^1.89.0",
     "typescript": "~7.0.2",

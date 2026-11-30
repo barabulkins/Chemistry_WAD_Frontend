@@ -19,46 +19,43 @@ export const FilterBar: React.FC = () => {
   };
 
   return (
-    <form
-      className="search-bar"
-      style={{ flexDirection: 'column' }}
-      onSubmit={handleApplyServerFilter}
-    >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <form className="search-bar" onSubmit={handleApplyServerFilter}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
         <label id="gas_volume_label" htmlFor="gas_volume" style={{ fontSize: '14px', fontWeight: 600 }}>
-          Объем газа (мл из 1 кг), текущий: {filters.gasVolumeMin ? `${filters.gasVolumeMin} мл` : 'не задан'}
+          Объем газа (мл из 1 кг): {filters.gasVolumeMin ? `${filters.gasVolumeMin} мл` : 'не задан'}
         </label>
         {isMockFallback && (
-          <span style={{ fontSize: '11px', color: 'var(--hover-border)', fontWeight: 600 }}>
+          <span style={{ fontSize: '11px', color: 'var(--hover-border)', fontWeight: 600, background: '#fff0f0', padding: '2px 6px', borderRadius: '4px' }}>
             Mock-режим
           </span>
         )}
       </div>
-      <div style={{ display: 'flex', gap: '10px', width: '100%' }}>
+      <div className="filter-controls-row">
         <input
           type="range"
           name="gas_volume"
           id="gas_volume"
-          className="form-control"
-          style={{ flex: 1 }}
           value={filters.gasVolumeMin ?? 0}
           min="0"
           max="100"
           step="1"
           onChange={(e) => dispatch(setGasVolume(Number(e.target.value)))}
+          aria-label="Фильтр по объему газа"
         />
-        <button type="submit" className="search-btn">
-          Найти
-        </button>
-        <button
-          type="button"
-          className="search-btn"
-          onClick={handleReset}
-          style={{ borderColor: 'var(--border-color)', color: 'var(--text-muted)' }}
-          title="Сбросить фильтры"
-        >
-          Сброс
-        </button>
+        <div className="filter-btn-group">
+          <button type="submit" className="search-btn" title="Применить фильтр">
+            Найти
+          </button>
+          <button
+            type="button"
+            className="search-btn"
+            onClick={handleReset}
+            style={{ borderColor: 'var(--border-color)', color: 'var(--text-muted)' }}
+            title="Сбросить фильтры"
+          >
+            Сброс
+          </button>
+        </div>
       </div>
     </form>
   );
