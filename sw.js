@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'chemlab-pwa-';
-const CACHE_NAME = `${CACHE_PREFIX}v1.3`;
+const CACHE_NAME = `${CACHE_PREFIX}v1.4`;
 const scope = new URL(self.registration.scope);
 const shell = new URL('index.html', scope);
 const apiPath = new URL('api', scope).pathname;
