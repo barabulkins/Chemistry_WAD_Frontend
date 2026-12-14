@@ -16,7 +16,7 @@
 | ЛР‑3 | [lab3](https://github.com/barabulkins/Chemistry_WAD/tree/lab3) |
 | ЛР‑4 | [lab4](https://github.com/barabulkins/Chemistry_WAD/tree/lab4) |
 | ЛР‑5 | [React_SPA](https://github.com/barabulkins/Chemistry_WAD_Frontend/tree/React_SPA) |
-| ЛР‑6 | [lab6_react_ui_redux](https://github.com/barabulkins/Chemistry_WAD/tree/lab6_react_ui_redux) в исходном репозитории проекта |
+| ЛР‑6 | [lab6_react_redux](https://github.com/barabulkins/Chemistry_WAD_Frontend/tree/lab6_react_redux) |
 | ЛР‑7 | [lab7_pwa_ghpages](https://github.com/barabulkins/Chemistry_WAD_Frontend/tree/lab7_pwa_ghpages) |
 | ЛР‑8 | [фронтенд](https://github.com/barabulkins/Chemistry_WAD_Frontend/tree/lab8_indexes) и [бэкенд](https://github.com/barabulkins/Chemistry_WAD/tree/lab8_indexes) |
 
