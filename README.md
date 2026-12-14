@@ -1,11 +1,24 @@
-# Система определения массовой доли примесей в химических образцах (Frontend PWA + Tauri AI)
+# ХимЛаб — определение массовой доли примесей в химических образцах
 
-> **О проекте:** Кроссплатформенная информационная система входного и лабораторного контроля химических образцов (определение массовой доли примесей и объёма выделившегося газа, медиатека реакций в MinIO S3, авторизация через Redis-сессии, ускоренная фильтрация с составными B-Tree и триграммными GIN-индексами PostgreSQL `pg_trgm`, а также нативное ИИ-приложение на Tauri v2 с локальным семантическим поиском по фото на базе `CLIP ViT-B/32`).
->
-> **Полезные ссылки:**
-> - **Демо-версия (GitHub Pages, Mock-режим):** https://barabulkins.github.io/Chemistry_WAD_Frontend/
-> - **Репозиторий фронтенда (React SPA/PWA + Tauri CLIP):** https://github.com/barabulkins/Chemistry_WAD_Frontend
-> - **Репозиторий бэкенда (NestJS + PostgreSQL/индексы + Redis + MinIO):** https://github.com/barabulkins/Chemistry_WAD
+Веб-приложение на React и Redux Toolkit показывает каталог и ленту образцов. Химики создают и публикуют образцы с фото и видео. В ЛР‑8 добавлены пагинация, ускорение поиска индексами PostgreSQL и хранение партий ленты в Redis.
+
+- [Демонстрационная версия на GitHub Pages](https://barabulkins.github.io/Chemistry_WAD_Frontend/)
+- [Фронтенд ЛР‑8](https://github.com/barabulkins/Chemistry_WAD_Frontend/tree/lab8_indexes)
+- [Бэкенд ЛР‑8](https://github.com/barabulkins/Chemistry_WAD/tree/lab8_indexes)
+- [Отчёт ЛР‑8](<docs/Отчёт ЛР-8 — индексы PostgreSQL.docx>)
+
+## Ветки лабораторных работ
+
+| Работа | Ветки с кодом |
+| --- | --- |
+| ЛР‑1 | [New_site](https://github.com/barabulkins/Chemistry_WAD/tree/New_site) |
+| ЛР‑2 | [Site_db](https://github.com/barabulkins/Chemistry_WAD/tree/Site_db) |
+| ЛР‑3 | [lab3](https://github.com/barabulkins/Chemistry_WAD/tree/lab3) |
+| ЛР‑4 | [lab4](https://github.com/barabulkins/Chemistry_WAD/tree/lab4) |
+| ЛР‑5 | [React_SPA](https://github.com/barabulkins/Chemistry_WAD_Frontend/tree/React_SPA) |
+| ЛР‑6 | [lab6_react_ui_redux](https://github.com/barabulkins/Chemistry_WAD/tree/lab6_react_ui_redux) в исходном репозитории проекта |
+| ЛР‑7 | [lab7_pwa_ghpages](https://github.com/barabulkins/Chemistry_WAD_Frontend/tree/lab7_pwa_ghpages) |
+| ЛР‑8 | [фронтенд](https://github.com/barabulkins/Chemistry_WAD_Frontend/tree/lab8_indexes) и [бэкенд](https://github.com/barabulkins/Chemistry_WAD/tree/lab8_indexes) |
 
 ---
 
