@@ -49,8 +49,14 @@ export const FeedView: React.FC<FeedViewProps> = ({ sample, onNextSample }) => {
   return (
     <div className="content-area feed-container">
       <div className="feed-player-wrapper">
+        <div className="feed-redis-badge">
+          <span>
+            Лента Redis: <strong>{sample.feed_position ?? 1}</strong> / {sample.feed_total ?? 100}
+          </span>
+          <span>Партия #{sample.feed_batch ?? 1} · ID {sample.id}</span>
+        </div>
         <video
-          key={sample.id}
+          key={`${sample.id}-${sample.feed_batch ?? 1}-${sample.feed_position ?? 1}`}
           className="feed-video"
           src={videoSrc}
           autoPlay

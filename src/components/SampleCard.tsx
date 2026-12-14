@@ -1,7 +1,6 @@
 import React from 'react';
 import type { Sample } from '../types/sample';
-import { resolveImageUrl } from '../utils/mediaUrl';
-import { DEFAULT_IMAGE } from '../constants/assets';
+import { applySampleImageFallback, resolveImageUrl } from '../utils/mediaUrl';
 import { useAppDispatch, useAppSelector } from '../store';
 import { toggleChemicalSampleLike, deleteChemicalSample } from '../store/slices/samplesSlice';
 
@@ -14,7 +13,7 @@ export const SampleCard: React.FC<SampleCardProps> = ({ sample, onSelectSample }
   const dispatch = useAppDispatch();
   const isAuthenticated = useAppSelector((state) => state.auth.isAuthenticated);
 
-  const imageSrc = resolveImageUrl(sample.image_url) || DEFAULT_IMAGE;
+  const imageSrc = resolveImageUrl(sample.image_url);
 
   const handleLike = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -53,9 +52,7 @@ export const SampleCard: React.FC<SampleCardProps> = ({ sample, onSelectSample }
           src={imageSrc}
           alt={sample.title}
           className="card-img"
-          onError={(e) => {
-            e.currentTarget.src = DEFAULT_IMAGE;
-          }}
+          onError={(e) => applySampleImageFallback(e.currentTarget)}
         />
         {sample.isDraft && (
           <div className="draft-badge">Черновик</div>

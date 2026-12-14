@@ -41,7 +41,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
   return (
     <header
-      className="d-flex justify-content-between align-items-center px-3 py-2 border-bottom"
+      className="d-flex justify-content-end align-items-center px-3 py-2 border-bottom"
       style={{
         backgroundColor: 'var(--nav-bg)',
         borderColor: 'var(--border-color)',
@@ -50,25 +50,16 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
         gap: '8px',
       }}
     >
-      <div className="d-flex align-items-center gap-2" style={{ minWidth: 0, flex: 1 }}>
-        <span
-          className="fw-bold text-truncate"
-          style={{ fontSize: '13px', color: 'var(--text-dark)' }}
-          title="Определение массовой доли примесей"
+      {canInstall && (
+        <button
+          type="button"
+          className="pwa-install-badge me-auto"
+          onClick={handleInstallClick}
+          title="Установить приложение на устройство"
         >
-          🧪 ХимЛаб
-        </span>
-        {canInstall && (
-          <button
-            type="button"
-            className="pwa-install-badge"
-            onClick={handleInstallClick}
-            title="Установить приложение PWA на устройство"
-          >
-            📲 Установить
-          </button>
-        )}
-      </div>
+          Установить
+        </button>
+      )}
 
       <div className="d-flex align-items-center gap-2 flex-shrink-0">
         {isAuthenticated ? (

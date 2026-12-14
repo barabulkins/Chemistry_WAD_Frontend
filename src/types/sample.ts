@@ -14,6 +14,18 @@ export interface Sample {
   is_creator?: number; // 1 - автор текущий пользователь (можно удалять), 0 - гость или чужой образец
   is_liked?: number;   // 1 - лайкнуто текущим пользователем, 0 - нет
   isDraft?: boolean;
+  feed_position?: number;
+  feed_total?: number;
+  feed_batch?: number;
+  feed_key?: string;
+}
+
+export interface PaginatedSamplesResult {
+  items: Sample[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
 }
 
 export interface SampleFilterOptions {

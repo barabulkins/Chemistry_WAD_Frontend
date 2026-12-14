@@ -19,13 +19,35 @@ export const App: React.FC = () => {
   const dispatch = useAppDispatch();
   const [currentView, setCurrentView] = useState<NavigationTab | 'details'>('tile');
 
-  const { feedSample, selectedSample, items } = useAppSelector((state) => state.samples);
+  const { feedSample, selectedSample, items, fallbackCatalogQuery } = useAppSelector((state) => state.samples);
   const { isAuthenticated, user } = useAppSelector((state) => state.auth);
 
   useEffect(() => {
     dispatch(fetchChemicalSamples(undefined));
     dispatch(fetchChemicalFeedSample({ next: false }));
   }, [dispatch]);
+
+  useEffect(() => {
+    if (!fallbackCatalogQuery || currentView !== 'tile') return;
+
+    let refreshing = false;
+    const refreshCatalog = async () => {
+      if (refreshing || !navigator.onLine || document.visibilityState !== 'visible') return;
+      refreshing = true;
+      try {
+        await dispatch(fetchChemicalSamples(fallbackCatalogQuery));
+      } finally {
+        refreshing = false;
+      }
+    };
+
+    window.addEventListener('online', refreshCatalog);
+    document.addEventListener('visibilitychange', refreshCatalog);
+    return () => {
+      window.removeEventListener('online', refreshCatalog);
+      document.removeEventListener('visibilitychange', refreshCatalog);
+    };
+  }, [currentView, dispatch, fallbackCatalogQuery]);
 
   const handleOpenPassport = () => {
     if (selectedSample) {

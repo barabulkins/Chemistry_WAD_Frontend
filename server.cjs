@@ -181,7 +181,10 @@ httpsServer.on('upgrade', (req, socket, head) => {
 
 httpsServer.listen(HTTPS_PORT, '0.0.0.0', () => {
   const ips = getLocalIpAddresses();
-  const primaryIp = ips.find(i => i.address.startsWith('192.168.'))?.address || ips[0]?.address || '127.0.0.1';
+  const wifiIp = ips.find(({ name, address }) =>
+    /wi[ -]?fi|wlan|wireless|беспровод|^wl[px]/i.test(name) && !address.startsWith('169.254.'),
+  );
+  const primaryIp = wifiIp?.address || ips.find(i => i.address.startsWith('192.168.'))?.address || ips[0]?.address || '127.0.0.1';
 
   console.log('\n================================================================');
   console.log('🔒 HTTPS REVERSE-PROXY СЕРВЕР ЗАПУЩЕН (Лабораторная работа №7)');
@@ -197,10 +200,8 @@ httpsServer.listen(HTTPS_PORT, '0.0.0.0', () => {
   console.log('📋 Инструкция для подключения со смартфона:');
   console.log('   1. Убедитесь, что телефон и ноутбук подключены к одной Wi-Fi сети.');
   console.log(`   2. Откройте в браузере телефона: https://${primaryIp}:${HTTPS_PORT}/`);
-  console.log('   3. При предупреждении о самоподписанном сертификате нажмите:');
-  console.log('      "Дополнительно" -> "Перейти на сайт (небезопасно)".');
-  console.log('   4. Приложение загрузится, подключится к бэкенду ноутбука через HTTPS,');
-  console.log('      и предложит установить PWA ("Добавить на главный экран")!');
+  console.log('   3. Для установки PWA браузер телефона должен доверять HTTPS-сертификату.');
+  console.log('   4. Если браузер поддерживает установку, используйте «Добавить на главный экран».');
   console.log('================================================================\n');
 });
 

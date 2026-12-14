@@ -1,4 +1,9 @@
 import { DEFAULT_IMAGE, DEFAULT_VIDEO, BASE_URL } from '../constants/assets';
+import fallbackImage from '../assets/default-image.svg?inline';
+
+export function applySampleImageFallback(image: HTMLImageElement): void {
+  if (image.src !== fallbackImage) image.src = fallbackImage;
+}
 
 /**
  * Проверяет, запущено ли приложение на GitHub Pages (статический хостинг без бэкенда)

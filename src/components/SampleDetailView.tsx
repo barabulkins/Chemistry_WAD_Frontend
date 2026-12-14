@@ -1,7 +1,6 @@
 import React from 'react';
 import type { Sample } from '../types/sample';
-import { resolveImageUrl } from '../utils/mediaUrl';
-import { DEFAULT_IMAGE } from '../constants/assets';
+import { applySampleImageFallback, resolveImageUrl } from '../utils/mediaUrl';
 
 interface SampleDetailViewProps {
   sample: Sample;
@@ -9,7 +8,7 @@ interface SampleDetailViewProps {
 }
 
 export const SampleDetailView: React.FC<SampleDetailViewProps> = ({ sample, onWatchInFeed }) => {
-  const imageSrc = resolveImageUrl(sample.image_url) || DEFAULT_IMAGE;
+  const imageSrc = resolveImageUrl(sample.image_url);
 
   return (
     <div className="content-area add-page">
@@ -24,7 +23,12 @@ export const SampleDetailView: React.FC<SampleDetailViewProps> = ({ sample, onWa
             <div className="form-group">
               <label>Изображение</label>
               <div style={{ width: '100%', height: '220px', background: '#eee', borderRadius: '12px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '10px' }}>
-                <img src={imageSrc} alt={sample.title} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img
+                  src={imageSrc}
+                  alt={sample.title}
+                  onError={(e) => applySampleImageFallback(e.currentTarget)}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
               </div>
             </div>
           </div>

@@ -1,35 +1,54 @@
 import React from 'react';
 import { useAppDispatch, useAppSelector } from '../store';
-import { setGasVolume, resetFilters } from '../store/slices/filterSlice';
+import {
+  setGasVolume,
+  setSearchQuery,
+  setPage,
+  resetFilters,
+} from '../store/slices/filterSlice';
 import { fetchChemicalSamples } from '../store/slices/samplesSlice';
 
 export const FilterBar: React.FC = () => {
   const dispatch = useAppDispatch();
   const filters = useAppSelector((state) => state.filters);
-  const isMockFallback = useAppSelector((state) => state.samples.isMockFallback);
 
   const handleApplyServerFilter = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    dispatch(fetchChemicalSamples(filters.gasVolumeMin));
+    dispatch(setPage(1));
+    dispatch(
+      fetchChemicalSamples({
+        gasVolume: filters.gasVolumeMin,
+        search: filters.searchQuery,
+        page: 1,
+        limit: filters.limit,
+      })
+    );
   };
 
   const handleReset = () => {
     dispatch(resetFilters());
-    dispatch(fetchChemicalSamples(undefined));
+    dispatch(fetchChemicalSamples({ page: 1, limit: filters.limit }));
   };
 
   return (
     <form className="search-bar" onSubmit={handleApplyServerFilter}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+      <div style={{ marginBottom: '10px' }}>
         <label id="gas_volume_label" htmlFor="gas_volume" style={{ fontSize: '14px', fontWeight: 600 }}>
           Объем газа (мл из 1 кг): {filters.gasVolumeMin ? `${filters.gasVolumeMin} мл` : 'не задан'}
         </label>
-        {isMockFallback && (
-          <span style={{ fontSize: '11px', color: 'var(--hover-border)', fontWeight: 600, background: '#fff0f0', padding: '2px 6px', borderRadius: '4px' }}>
-            Mock-режим
-          </span>
-        )}
       </div>
+
+      <div className="filter-controls-row" style={{ marginBottom: '10px' }}>
+        <input
+          type="text"
+          className="form-control"
+          placeholder="Поиск по названию или номеру (например: 12345 или Известняк)"
+          value={filters.searchQuery}
+          onChange={(e) => dispatch(setSearchQuery(e.target.value))}
+          aria-label="Поиск по названию"
+        />
+      </div>
+
       <div className="filter-controls-row">
         <input
           type="range"

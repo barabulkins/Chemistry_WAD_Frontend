@@ -658,3 +658,105 @@ input[type="range"]:hover::-webkit-slider-thumb {
   background: var(--hover-border);
   transform: scale(1.15);
 }
+
+
+/* ==========================================================================
+   ПАГИНАЦИЯ И БЕЙДЖ ЛЕНТЫ REDIS
+   ========================================================================== */
+.pagination-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  background: var(--card-bg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-global);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+.pagination-summary {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.pagination-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.page-btn {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-global);
+  border: 1.5px solid var(--border-color);
+  background: transparent;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.page-btn:hover:not(:disabled) {
+  color: var(--hover-border);
+  border-color: var(--hover-border);
+  background-color: rgba(218, 69, 63, 0.04);
+}
+.page-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+.page-btn.active:hover:not(:disabled) {
+  background: var(--primary-hover);
+  border-color: var(--hover-border);
+  color: #fff;
+}
+.page-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.page-ellipsis {
+  color: var(--text-muted);
+  padding: 0 4px;
+  font-size: 13px;
+}
+.page-limit-select {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--radius-global);
+  border: 1.5px solid var(--border-color);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--primary);
+  background: transparent;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.page-limit-select:hover,
+.page-limit-select:focus {
+  outline: none;
+  color: var(--hover-border);
+  border-color: var(--hover-border);
+}
+
+.feed-redis-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: var(--radius-global);
+  background: rgba(15, 15, 15, 0.72);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}

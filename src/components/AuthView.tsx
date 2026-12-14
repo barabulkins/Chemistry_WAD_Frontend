@@ -8,7 +8,7 @@ import {
   clearAuthError,
 } from '../store/slices/authSlice';
 import { resetFilters } from '../store/slices/filterSlice';
-import { fetchChemicalSamples } from '../store/slices/samplesSlice';
+import { fetchChemicalSamples, fetchChemicalFeedSample } from '../store/slices/samplesSlice';
 import { loginUser, logoutUser, registerUser } from '../services/authService';
 
 interface AuthViewProps {
@@ -33,6 +33,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccessNavigateToTile }) =
       const data = await loginUser({ email, password });
       dispatch(loginSuccess(data.user));
       dispatch(fetchChemicalSamples(undefined));
+      dispatch(fetchChemicalFeedSample({ force: true }));
       onSuccessNavigateToTile();
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Неверный логин или пароль';
@@ -51,6 +52,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccessNavigateToTile }) =
       const newUser = await registerUser({ username, email, password });
       dispatch(loginSuccess(newUser));
       dispatch(fetchChemicalSamples(undefined));
+      dispatch(fetchChemicalFeedSample({ force: true }));
       onSuccessNavigateToTile();
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Ошибка регистрации';
@@ -70,6 +72,7 @@ export const AuthView: React.FC<AuthViewProps> = ({ onSuccessNavigateToTile }) =
       dispatch(logoutSuccess());
       dispatch(resetFilters());
       dispatch(fetchChemicalSamples(undefined));
+      dispatch(fetchChemicalFeedSample({ force: true }));
       dispatch(setAuthLoading(false));
     }
   };

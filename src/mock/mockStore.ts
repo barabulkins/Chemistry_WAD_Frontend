@@ -1,4 +1,4 @@
-import type { Sample, AuthUser } from '../types/sample';
+import type { Sample, AuthUser, PaginatedSamplesResult } from '../types/sample';
 import { MOCK_SAMPLES } from './mockSamples';
 
 const STORAGE_KEY_SAMPLES = 'chemlab_mock_samples_v1';
@@ -25,12 +25,33 @@ function saveStoredSamples(samples: Sample[]): void {
 }
 
 export const MockStore = {
-  getSamples(gasVolume?: number): Sample[] {
-    const samples = loadStoredSamples().filter((s) => s.status !== 'deleted');
-    if (gasVolume !== undefined && gasVolume > 0) {
-      return samples.filter((s) => s.gas_volume === gasVolume);
+  getSamples(params?: {
+    gasVolume?: number;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): PaginatedSamplesResult {
+    let samples = loadStoredSamples().filter((s) => s.status !== 'deleted');
+    if (params?.gasVolume !== undefined && params.gasVolume > 0) {
+      samples = samples.filter((s) => s.gas_volume === params.gasVolume);
     }
-    return samples;
+    if (params?.search && params.search.trim() !== '') {
+      const q = params.search.trim().toLowerCase();
+      samples = samples.filter((s) => s.title.toLowerCase().includes(q));
+    }
+    const page = Math.max(1, params?.page || 1);
+    const limit = Math.min(Math.max(1, params?.limit || 12), 50);
+    const total = samples.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const items = samples.slice((safePage - 1) * limit, safePage * limit);
+    return {
+      items,
+      total,
+      page: safePage,
+      limit,
+      totalPages,
+    };
   },
 
   getFeedSample(id?: number, next: boolean = false): Sample | null {
@@ -47,7 +68,15 @@ export const MockStore = {
       idx = (idx + 1) % published.length;
     }
 
-    return published[idx] || null;
+    const chosen = published[idx];
+    return chosen
+      ? {
+          ...chosen,
+          feed_position: idx + 1,
+          feed_total: published.length,
+          feed_batch: 1,
+        }
+      : null;
   },
 
   getSampleById(id: number): Sample | null {
@@ -72,7 +101,7 @@ export const MockStore = {
     const draft: Sample = {
       id: newId,
       title: title.trim(),
-      description: 'Черновик химического образца (Mock-режим)',
+      description: 'Черновик химического образца',
       status: 'draft',
       impurities_percent: 0,
       gas_volume: 0,

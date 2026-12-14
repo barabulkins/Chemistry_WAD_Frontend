@@ -2,7 +2,7 @@ import React from 'react';
 import { useAppDispatch, useAppSelector } from '../store';
 import { logoutSuccess, setAuthLoading } from '../store/slices/authSlice';
 import { resetFilters } from '../store/slices/filterSlice';
-import { fetchChemicalSamples } from '../store/slices/samplesSlice';
+import { fetchChemicalSamples, fetchChemicalFeedSample } from '../store/slices/samplesSlice';
 import { logoutUser } from '../services/authService';
 
 export type NavigationTab = 'feed' | 'tile' | 'add' | 'auth';
@@ -30,6 +30,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onSelectTab }) 
           dispatch(logoutSuccess());
           dispatch(resetFilters());
           dispatch(fetchChemicalSamples(undefined));
+          dispatch(fetchChemicalFeedSample({ force: true }));
           dispatch(setAuthLoading(false));
           onSelectTab('tile');
         }

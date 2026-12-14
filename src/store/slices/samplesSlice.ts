@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import axios from 'axios';
-import type { Sample } from '../../types/sample';
+import type { Sample, PaginatedSamplesResult } from '../../types/sample';
 import { MockStore } from '../../mock/mockStore';
 import { isGitHubPagesHost } from '../../utils/mediaUrl';
 import { ApiSamplesService } from '../../generated/services/ApiSamplesService';
@@ -12,26 +12,43 @@ import { OpenAPI } from '../../generated/core/OpenAPI';
 // Включаем передачу cookies во всех запросах сгенерированного клиента OpenAPI/Axios
 OpenAPI.WITH_CREDENTIALS = true;
 
+export interface FetchSamplesParams {
+  gasVolume?: number;
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
 export interface SamplesState {
   items: Sample[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
   feedSample: Sample | null;
+  feedInitialized: boolean;
   selectedSample: Sample | null;
   activeDraft: Sample | null;
   isLoading: boolean;
-  blockingLoading: boolean; // Блокирующая анимация запросов
+  blockingLoading: boolean;
   error: string | null;
-  isMockFallback: boolean;  // Признак работы в режиме fallback-mock (бэкенд не запущен или GitHub Pages)
+  fallbackCatalogQuery: FetchSamplesParams | null;
 }
 
 const initialState: SamplesState = {
   items: [],
+  total: 0,
+  page: 1,
+  limit: 12,
+  totalPages: 1,
   feedSample: null,
+  feedInitialized: false,
   selectedSample: null,
   activeDraft: null,
   isLoading: false,
   blockingLoading: false,
   error: null,
-  isMockFallback: isGitHubPagesHost(),
+  fallbackCatalogQuery: null,
 };
 
 // ─── THUNKS: Асинхронные действия с поддержкой бэкенда и mock-режима для GitHub Pages ─────────
@@ -41,46 +58,46 @@ const initialState: SamplesState = {
  */
 export const fetchChemicalSamples = createAsyncThunk(
   'samples/fetchChemicalSamples',
-  async (gasVolume: number | undefined) => {
-    // На GitHub Pages работаем строго с mock-хранилищем
+  async (params?: FetchSamplesParams) => {
+    const queryParams = params || {};
     if (isGitHubPagesHost()) {
-      return {
-        items: MockStore.getSamples(gasVolume),
-        isMock: true,
-      };
+      return { ...MockStore.getSamples(queryParams), isFallback: false };
     }
 
     try {
-      const volParam = gasVolume && gasVolume > 0 ? gasVolume : undefined;
-      const data = await ApiSamplesService.apiSamplesControllerGetAll(volParam);
+      const volParam =
+        queryParams.gasVolume && queryParams.gasVolume > 0
+          ? queryParams.gasVolume
+          : undefined;
+      const res = await axios.get<PaginatedSamplesResult>('/api/samples', {
+        params: {
+          gas_volume: volParam,
+          search: queryParams.search?.trim() || undefined,
+          page: queryParams.page || 1,
+          limit: queryParams.limit || 12,
+        },
+        withCredentials: true,
+      });
       return {
-        items: data.map((item) => ({
+        ...res.data,
+        items: res.data.items.map((item) => ({
           ...item,
           isDraft: item.status === 'draft',
-        })) as Sample[],
-        isMock: false,
+        })),
+        isFallback: false,
       };
     } catch (err) {
       console.warn('Сервер недоступен. Переключение на локальные mock-данные:', err);
-      return {
-        items: MockStore.getSamples(gasVolume),
-        isMock: true,
-      };
+      return { ...MockStore.getSamples(queryParams), isFallback: true };
     }
   }
 );
 
-/**
- * 2. Получение текущего/следующего образца для медиа-ленты
- */
 export const fetchChemicalFeedSample = createAsyncThunk(
   'samples/fetchChemicalFeedSample',
-  async (params?: { id?: number; next?: boolean }) => {
+  async (params?: { id?: number; next?: boolean; force?: boolean }) => {
     if (isGitHubPagesHost()) {
-      return {
-        sample: MockStore.getFeedSample(params?.id, params?.next),
-        isMock: true,
-      };
+      return MockStore.getFeedSample(params?.id, params?.next);
     }
 
     try {
@@ -91,14 +108,18 @@ export const fetchChemicalFeedSample = createAsyncThunk(
         },
         withCredentials: true,
       });
-      return { sample: res.data as Sample, isMock: false };
+      return res.data as Sample;
     } catch (err) {
       console.warn('Сервис ленты недоступен. Переключение на локальный mock-поток:', err);
-      return {
-        sample: MockStore.getFeedSample(params?.id, params?.next),
-        isMock: true,
-      };
+      return MockStore.getFeedSample(params?.id, params?.next);
     }
+  },
+  {
+    condition: (params, { getState }) => {
+      if (params?.next || params?.id || params?.force) return true;
+      const state = getState() as { samples: SamplesState };
+      return !state.samples.feedInitialized;
+    },
   }
 );
 
@@ -241,10 +262,14 @@ export const samplesSlice = createSlice({
       state.isLoading = false;
       state.blockingLoading = false;
       state.items = action.payload.items;
-      state.isMockFallback = action.payload.isMock;
-      if (!state.selectedSample && action.payload.items.length > 0) {
-        state.selectedSample = action.payload.items[0];
+      state.total = action.payload.total;
+      state.page = action.payload.page;
+      state.limit = action.payload.limit;
+      state.totalPages = action.payload.totalPages;
+      if (!state.selectedSample || (state.fallbackCatalogQuery && !action.payload.isFallback)) {
+        state.selectedSample = action.payload.items[0] ?? null;
       }
+      state.fallbackCatalogQuery = action.payload.isFallback ? action.meta.arg ?? {} : null;
     });
     builder.addCase(fetchChemicalSamples.rejected, (state, action) => {
       state.isLoading = false;
@@ -255,13 +280,11 @@ export const samplesSlice = createSlice({
     // ─── fetchChemicalFeedSample ───
     builder.addCase(fetchChemicalFeedSample.pending, (state) => {
       state.isLoading = true;
+      state.feedInitialized = true;
     });
     builder.addCase(fetchChemicalFeedSample.fulfilled, (state, action) => {
       state.isLoading = false;
-      state.feedSample = action.payload.sample;
-      if (action.payload.isMock) {
-        state.isMockFallback = true;
-      }
+      state.feedSample = action.payload;
     });
     builder.addCase(fetchChemicalFeedSample.rejected, (state, action) => {
       state.isLoading = false;

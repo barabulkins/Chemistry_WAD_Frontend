@@ -1,140 +1,82 @@
-// PWA Service Worker для веб-приложения «ХимЛаб» (ЛР-7)
-const CACHE_NAME = 'chemlab-pwa-v1.0';
+const CACHE_PREFIX = 'chemlab-pwa-';
+const CACHE_NAME = `${CACHE_PREFIX}v1.4`;
+const scope = new URL(self.registration.scope);
+const shell = new URL('index.html', scope);
+const apiPath = new URL('api', scope).pathname;
 
-const PRECACHE_ASSETS = [
-  './',
+const STATIC_ASSETS = [
   './index.html',
   './manifest.webmanifest',
   './favicon.svg',
   './default.jpg',
+  './icons/apple-touch-icon.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-192.png',
   './icons/icon-maskable-512.png',
-  './api/samples.json',
-  './media/default-image.svg'
+  './media/limestone.jpg',
+  './media/marble.jpg',
+  './media/zinc.jpg',
 ];
 
-// Установка Service Worker и предварительное кэширование App Shell
+async function precacheApp() {
+  const response = await fetch(new URL('pwa-assets.json', scope), { cache: 'no-store' });
+  if (!response.ok) throw new Error(`Список файлов сборки: HTTP ${response.status}`);
+
+  const manifest = await response.json();
+  const buildFiles = Object.values(manifest).flatMap(({ file, css = [], assets = [] }) => [file, ...css, ...assets]);
+  const files = [...new Set([...STATIC_ASSETS, ...buildFiles])];
+  const cache = await caches.open(CACHE_NAME);
+  await cache.addAll(files.map((file) => new Request(new URL(file, scope), { cache: 'reload' })));
+  await self.skipWaiting();
+}
+
 self.addEventListener('install', (event) => {
-  console.log('[SW] Установка Service Worker...');
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      console.log('[SW] Предварительное кэширование статических ассетов...');
-      return cache.addAll(PRECACHE_ASSETS).catch((err) => {
-        console.warn('[SW] Ошибка кэширования некоторых ассетов (продолжаем):', err);
-      });
-    }).then(() => self.skipWaiting())
-  );
+  event.waitUntil(precacheApp());
 });
 
-// Активация: удаление старых версий кэша
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Активация Service Worker...');
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((name) => {
-          if (name !== CACHE_NAME) {
-            console.log('[SW] Удаление устаревшего кэша:', name);
-            return caches.delete(name);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const names = await caches.keys();
+    const obsolete = names.filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME);
+    await Promise.all(obsolete.map((name) => caches.delete(name)));
+    await self.clients.claim();
+  })());
 });
 
-// Перехват сетевых запросов (Fetch)
+async function serveNavigation(request, url) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const response = await fetch(request);
+    if (response.ok && (url.pathname === scope.pathname || url.pathname === shell.pathname)) {
+      await cache.put(shell, response.clone());
+    }
+    return response;
+  } catch {
+    return (await cache.match(shell)) ?? Response.error();
+  }
+}
+
+async function serveAsset(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request);
+  if (cached) return cached;
+  const response = await fetch(request);
+  if (response.status === 200) await cache.put(request, response.clone());
+  return response;
+}
+
 self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  const url = new URL(req.url);
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
 
-  // Игнорируем не-GET запросы и расширения браузера
-  if (req.method !== 'GET' || !url.protocol.startsWith('http')) {
-    return;
+  // REST API использует текущую сессию. При недоступности сети клиент переключается на MockStore.
+  if (url.pathname === apiPath || url.pathname.startsWith(`${apiPath}/`) || request.headers.has('Range')) return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(serveNavigation(request, url));
+  } else if (['script', 'style', 'image', 'font', 'manifest'].includes(request.destination)) {
+    event.respondWith(serveAsset(request));
   }
-
-  // 1. Навигационные запросы (HTML страницы) — Network first с переходом на кэшированный index.html
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((networkRes) => {
-          const resClone = networkRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
-          return networkRes;
-        })
-        .catch(() => {
-          return caches.match('./') || caches.match('./index.html');
-        })
-    );
-    return;
-  }
-
-  // 2. Статические ассеты (JS, CSS, изображения, иконки, шрифты) — Cache First с обновлением в фоне (Stale-while-revalidate)
-  if (
-    url.pathname.includes('/assets/') ||
-    url.pathname.includes('/icons/') ||
-    url.pathname.endsWith('.js') ||
-    url.pathname.endsWith('.css') ||
-    url.pathname.endsWith('.png') ||
-    url.pathname.endsWith('.svg') ||
-    url.pathname.endsWith('.jpg') ||
-    url.pathname.endsWith('.webmanifest')
-  ) {
-    event.respondWith(
-      caches.match(req).then((cachedRes) => {
-        const fetchPromise = fetch(req)
-          .then((networkRes) => {
-            if (networkRes && networkRes.status === 200) {
-              const resClone = networkRes.clone();
-              caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
-            }
-            return networkRes;
-          })
-          .catch(() => cachedRes);
-
-        return cachedRes || fetchPromise;
-      })
-    );
-    return;
-  }
-
-  // 3. API запросы (/api/samples) — Network First с кэшированием ответа для офлайн-режима
-  if (url.pathname.startsWith('/api/')) {
-    event.respondWith(
-      fetch(req)
-        .then((networkRes) => {
-          if (networkRes && networkRes.status === 200) {
-            const resClone = networkRes.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
-          }
-          return networkRes;
-        })
-        .catch(async () => {
-          const cached = await caches.match(req);
-          if (cached) return cached;
-          const fallbackMock = await caches.match('./api/samples.json');
-          if (fallbackMock) return fallbackMock;
-          return new Response(JSON.stringify({ error: 'offline', message: 'Офлайн-режим' }), {
-            headers: { 'Content-Type': 'application/json' },
-            status: 200,
-          });
-        })
-    );
-    return;
-  }
-
-  // По умолчанию: Network First с fallback в кэш
-  event.respondWith(
-    fetch(req)
-      .then((networkRes) => {
-        if (networkRes && networkRes.status === 200) {
-          const resClone = networkRes.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, resClone));
-        }
-        return networkRes;
-      })
-      .catch(() => caches.match(req))
-  );
 });

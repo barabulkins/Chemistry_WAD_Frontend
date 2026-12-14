@@ -5,6 +5,9 @@ export default defineConfig({
   // Относительный базовый путь для корректной работы как на GitHub Pages, так и локально/по IP
   base: './',
   plugins: [react()],
+  build: {
+    manifest: 'pwa-assets.json',
+  },
   server: {
     port: 5173,
     host: true,
