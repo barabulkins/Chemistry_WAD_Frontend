@@ -135,7 +135,7 @@ export const FeedView: React.FC<FeedViewProps> = ({ sample, onNextSample }) => {
               className="action-btn"
               onClick={handleDelete}
               style={{ cursor: 'pointer' }}
-              title="Удалить услугу"
+              title="Удалить образец"
             >
               <span style={{ fontSize: '20px' }}>🗑️</span>
             </div>

@@ -81,7 +81,7 @@ export const SampleCard: React.FC<SampleCardProps> = ({ sample, onSelectSample }
                 fontSize: '14px',
                 padding: '0 4px',
               }}
-              title="Удалить услугу (Soft delete)"
+              title="Удалить образец"
             >
               🗑️
             </button>
